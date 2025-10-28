@@ -1,0 +1,416 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能学习规划系统</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- 引入图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .fade-enter-active {
+            transition: opacity 0.5s ease;
+        }
+
+        .fade-enter-from {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" class="min-h-screen">
+        <!-- 导航栏 -->
+        <nav class="bg-white shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center">
+                        <i class="fas fa-brain text-purple-600 text-2xl mr-3"></i>
+                        <h1 class="text-xl font-bold text-gray-900">智能学习规划系统</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="text-sm text-gray-600">
+                            <div>总学习: {{ stats.totalHours }}h</div>
+                            <div>成就: {{ stats.achievements }}个</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主内容区 -->
+        <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- 欢迎卡片 -->
+            <div class="gradient-bg text-white rounded-2xl p-8 mb-8 card-hover">
+                <h2 class="text-3xl font-bold mb-4">🎯 智能学习规划</h2>
+                <p class="text-purple-100 text-lg">基于Dify AI的强大学习规划助手，为你制定个性化学习方案</p>
+            </div>
+
+            <!-- 学习规划生成器 -->
+            <div class="bg-white rounded-2xl shadow-sm p-6 mb-8 card-hover">
+                <h3 class="text-xl font-semibold mb-6">📝 创建学习计划</h3>
+
+                <div class="space-y-6">
+                    <!-- 任务输入 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-tasks mr-2"></i>学习任务描述
+                        </label>
+                        <textarea v-model="userInput"
+                                  placeholder="请详细描述你的学习需求，例如：我要复习高数第三章的函数与极限，准备英语四级考试的阅读部分，还需要学习物理的力学基础知识..."
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                                  rows="4"></textarea>
+                    </div>
+
+                    <!-- 时长选择 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-clock mr-2"></i>可用学习时长
+                        </label>
+                        <div class="flex flex-wrap gap-4">
+                            <button v-for="hour in [1, 2, 3, 4, 5]"
+                                    :key="hour"
+                                    @click="selectedHours = hour"
+                                    :class="selectedHours === hour ?
+                                    'bg-purple-600 text-white' :
+                                    'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                                    class="px-4 py-2 rounded-lg transition">
+                                {{ hour }} 小时
+                            </button>
+                            <div class="flex items-center">
+                                <input type="number"
+                                       v-model="selectedHours"
+                                       min="0.5"
+                                       max="8"
+                                       step="0.5"
+                                       class="w-20 px-3 py-2 border border-gray-300 rounded text-center">
+                                <span class="ml-2 text-gray-600">小时</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 学习模式 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-cog mr-2"></i>学习模式选择
+                        </label>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div v-for="mode in learningModes"
+                                 :key="mode.id"
+                                 @click="selectedMode = mode.id"
+                                 :class="selectedMode === mode.id ?
+                                    'border-purple-500 bg-purple-50' :
+                                    'border-gray-200'"
+                                 class="border-2 rounded-xl p-4 cursor-pointer transition">
+                                <div class="text-2xl mb-2">{{ mode.icon }}</div>
+                                <div class="font-medium">{{ mode.name }}</div>
+                                <div class="text-sm text-gray-600">{{ mode.description }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 生成按钮 -->
+                    <button @click="generatePlan"
+                            :disabled="loading || !userInput.trim()"
+                            class="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-4 rounded-xl font-semibold hover:from-purple-700 hover:to-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-magic mr-2"></i>
+                        {{ loading ? 'AI正在生成学习计划...' : '生成智能学习计划' }}
+                        <span v-if="loading" class="loading-spinner ml-2"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 结果展示 -->
+            <transition name="fade">
+                <div v-if="planResult" class="bg-white rounded-2xl shadow-sm p-6 card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-semibold text-green-600">
+                            <i class="fas fa-check-circle mr-2"></i>学习计划生成完成！
+                        </h3>
+                        <div class="text-sm text-gray-500">
+                            总时长: {{ selectedHours }}小时 | 模式: {{ getModeName(selectedMode) }}
+                        </div>
+                    </div>
+
+                    <div class="prose max-w-none">
+                        <div v-html="formatPlan(planResult)"></div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="flex space-x-4 mt-6">
+                        <button @click="startLearning"
+                                class="flex-1 bg-green-500 text-white py-3 rounded-lg hover:bg-green-600 transition">
+                            <i class="fas fa-play mr-2"></i>开始执行计划
+                        </button>
+                        <button @click="regeneratePlan"
+                                class="flex-1 bg-blue-500 text-white py-3 rounded-lg hover:bg-blue-600 transition">
+                            <i class="fas fa-sync mr-2"></i>重新生成
+                        </button>
+                        <button @click="savePlan"
+                                class="flex-1 bg-purple-500 text-white py-3 rounded-lg hover:bg-purple-600 transition">
+                            <i class="fas fa-save mr-2"></i>保存计划
+                        </button>
+                    </div>
+                </div>
+            </transition>
+
+            <!-- 功能特性展示 -->
+            <div class="grid md:grid-cols-3 gap-6 mt-8">
+                <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+                    <div class="text-blue-500 text-2xl mb-4">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h4 class="font-semibold mb-2">AI智能规划</h4>
+                    <p class="text-gray-600 text-sm">基于Dify AI引擎，生成科学合理的学习时间安排</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+                    <div class="text-green-500 text-2xl mb-4">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h4 class="font-semibold mb-2">个性化推荐</h4>
+                    <p class="text-gray-600 text-sm">根据学习模式和时长，定制专属学习方案</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm card-hover">
+                    <div class="text-purple-500 text-2xl mb-4">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <h4 class="font-semibold mb-2">专业学习建议</h4>
+                    <p class="text-gray-600 text-sm">提供学习方法、休息安排等专业指导</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="bg-white border-t mt-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="text-center text-gray-600">
+                    <p>Powered by Dify AI • 智能学习规划系统</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp, ref, computed } = Vue;
+
+        createApp({
+            setup() {
+                // Dify API配置 - 使用你提供的密钥
+                const DIFY_CONFIG = {
+                    API_KEY: "app-B9KRGlNx6lX4klT4xqmpZWzp",
+                    BASE_URL: "https://api.dify.ai/v1",
+                    ENDPOINT: "/chat-messages"
+                };
+
+                // 响应式数据
+                const userInput = ref('');
+                const selectedHours = ref(2);
+                const selectedMode = ref('balanced');
+                const loading = ref(false);
+                const planResult = ref('');
+
+                // 学习模式选项
+                const learningModes = ref([
+                    { id: 'deep', icon: '🔍', name: '深度专注', description: '长时间单一任务深入钻研' },
+                    { id: 'balanced', icon: '⚖️', name: '均衡分配', description: '多科目交替学习保持新鲜感' },
+                    { id: 'review', icon: '🔄', name: '复习强化', description: '重点巩固已学知识' }
+                ]);
+
+                // 统计信息
+                const stats = ref({
+                    totalHours: 0,
+                    achievements: 0,
+                    plansGenerated: 0
+                });
+
+                // 计算属性
+                const hasValidInput = computed(() => {
+                    return userInput.value.trim().length > 10; // 至少10个字符
+                });
+
+                // 方法
+                const getModeName = (modeId) => {
+                    const mode = learningModes.value.find(m => m.id === modeId);
+                    return mode ? mode.name : '均衡分配';
+                };
+
+                const generatePlan = async () => {
+                    if (!hasValidInput.value) return;
+
+                    loading.value = true;
+                    planResult.value = '';
+
+                    try {
+                        // 构建查询内容
+                        const query = `请为以下学习需求制定详细的时间规划：
+
+学习任务：${userInput.value}
+总时长：${selectedHours.value}小时
+学习模式：${getModeName(selectedMode.value)}
+
+请按照以下结构化格式输出学习计划：
+
+📚 学习计划概览
+⏰ 总时长: [具体时长]
+✅ 任务安排: [任务数量]
+
+🕐 详细时间安排
+请按时间段详细列出每个学习任务，包括：
+- 具体时间段（如：09:00-10:00）
+- 学习科目和具体内容
+- 预计时长
+- 学习重点和方法建议
+
+☕ 休息安排
+合理穿插休息时间，提供休息建议
+
+💡 学习建议
+提供针对性的学习方法建议、注意事项等
+
+请确保计划科学合理，符合${selectedHours.value}小时总时长的限制。`;
+
+                        // 调用Dify API
+                        const result = await callDifyAPI(query);
+                        planResult.value = result;
+
+                        // 更新统计
+                        stats.value.plansGenerated += 1;
+                        stats.value.totalHours += parseFloat(selectedHours.value);
+
+                    } catch (error) {
+                        console.error('生成计划失败:', error);
+                        planResult.value = `
+                            <div class="p-4 bg-red-50 rounded-lg">
+                                <h4 class="font-semibold text-red-800">生成计划时出现错误</h4>
+                                <p class="text-red-600">错误信息: ${error.message}</p>
+                                <p class="text-red-600 mt-2">请检查网络连接后重试，或稍后再试。</p>
+                            </div>
+                        `;
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const callDifyAPI = async (query) => {
+                    const payload = {
+                        inputs: {},
+                        query: query,
+                        response_mode: "blocking",
+                        user: `user-${Date.now()}`
+                    };
+
+                    try {
+                        const response = await fetch(`${DIFY_CONFIG.BASE_URL}${DIFY_CONFIG.ENDPOINT}`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${DIFY_CONFIG.API_KEY}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
+                        }
+
+                        const data = await response.json();
+
+                        if (data.answer) {
+                            return data.answer;
+                        } else {
+                            throw new Error('API返回数据格式异常');
+                        }
+
+                    } catch (error) {
+                        console.error('Dify API调用失败:', error);
+                        throw error;
+                    }
+                };
+
+                const formatPlan = (text) => {
+                    // 基本的格式处理
+                    return text.replace(/\n/g, '<br>');
+                };
+
+                const startLearning = () => {
+                    alert('开始执行学习计划！建议设置定时器来跟踪进度。');
+                    // 这里可以添加开始学习计时器的逻辑
+                };
+
+                const regeneratePlan = () => {
+                    userInput.value += '（请重新生成更优化的版本）';
+                    generatePlan();
+                };
+
+                const savePlan = () => {
+                    const blob = new Blob([`学习计划\n\n${userInput.value}\n\n${planResult.value.replace(/<br>/g, '\n')}`],
+                        { type: 'text/plain' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `学习计划_${new Date().toLocaleDateString()}.txt`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+
+                    alert('学习计划已保存为文本文件！');
+                };
+
+                return {
+                    // 数据
+                    userInput,
+                    selectedHours,
+                    selectedMode,
+                    loading,
+                    planResult,
+                    learningModes,
+                    stats,
+
+                    // 计算属性
+                    hasValidInput,
+
+                    // 方法
+                    generatePlan,
+                    formatPlan,
+                    startLearning,
+                    regeneratePlan,
+                    savePlan,
+                    getModeName
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
